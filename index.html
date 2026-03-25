@@ -1,0 +1,292 @@
+```html
+<!DOCTYPE html>
+<html>
+<head>
+<title>College Issue Reporting System</title>
+
+<style>
+body{
+font-family: Arial;
+background:#f4f4f4;
+margin:0;
+}
+
+nav{
+background:#1e4d3b;
+padding:15px;
+text-align:center;
+}
+
+nav button{
+margin:5px;
+padding:10px 20px;
+border:none;
+background:white;
+border-radius:5px;
+cursor:pointer;
+}
+
+.container{
+padding:30px;
+}
+
+input, textarea, select{
+width:100%;
+padding:10px;
+margin:10px 0;
+}
+
+.submit-btn{
+background:#1e4d3b;
+color:white;
+padding:10px 20px;
+border:none;
+cursor:pointer;
+}
+
+.hidden{
+display:none;
+}
+
+.card{
+background:white;
+padding:15px;
+margin:15px 0;
+border-radius:5px;
+}
+
+img{
+width:200px;
+margin-top:10px;
+border-radius:5px;
+}
+
+.pending{
+color:red;
+font-weight:bold;
+}
+
+.completed{
+color:green;
+font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<nav>
+<button onclick="showHome()">Home</button>
+<button onclick="showDashboard()">Dashboard</button>
+<button onclick="showTechnician()">Technician</button>
+</nav>
+
+<div class="container">
+
+<!-- HOME -->
+<div id="home">
+
+<h2>Report an Issue</h2>
+
+<input type="text" id="room" placeholder="Enter Room Number">
+
+<select id="location">
+<option value="">Select Location</option>
+<option>Classroom</option>
+<option>Washroom</option>
+<option>Laboratory</option>
+<option>Library</option>
+<option>Hostel</option>
+<option>Other</option>
+</select>
+
+<select id="issueType">
+<option value="">Select Issue Type</option>
+<option>Projector Problem</option>
+<option>Electricity Issue</option>
+<option>Water Leakage</option>
+<option>Cleaning Issue</option>
+<option>Broken Furniture</option>
+<option>Other</option>
+</select>
+
+<textarea id="desc" placeholder="Describe the Issue"></textarea>
+
+<input type="file" id="image" accept="image/*">
+
+<button class="submit-btn" onclick="submitIssue()">Submit</button>
+
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="hidden">
+<h2>Your Complaints</h2>
+<div id="studentComplaints"></div>
+</div>
+
+<!-- TECHNICIAN -->
+<div id="technician" class="hidden">
+<h2>Technician Panel</h2>
+<div id="allComplaints"></div>
+</div>
+
+</div>
+
+<script>
+
+let complaints = JSON.parse(localStorage.getItem("complaints")) || [];
+
+function saveData(){
+localStorage.setItem("complaints", JSON.stringify(complaints));
+}
+
+function showHome(){
+document.getElementById("home").classList.remove("hidden");
+document.getElementById("dashboard").classList.add("hidden");
+document.getElementById("technician").classList.add("hidden");
+}
+
+function showDashboard(){
+document.getElementById("home").classList.add("hidden");
+document.getElementById("dashboard").classList.remove("hidden");
+document.getElementById("technician").classList.add("hidden");
+loadStudentComplaints();
+}
+
+function showTechnician(){
+document.getElementById("home").classList.add("hidden");
+document.getElementById("dashboard").classList.add("hidden");
+document.getElementById("technician").classList.remove("hidden");
+loadAllComplaints();
+}
+
+function submitIssue(){
+
+let room=document.getElementById("room").value;
+let location=document.getElementById("location").value;
+let issueType=document.getElementById("issueType").value;
+let desc=document.getElementById("desc").value;
+let file=document.getElementById("image").files[0];
+
+if(!room || !location || !issueType || !desc || !file){
+alert("Please fill all fields");
+return;
+}
+
+let reader=new FileReader();
+
+reader.onload=function(e){
+
+let complaint={
+id: Date.now(),
+room:room,
+location:location,
+issueType:issueType,
+desc:desc,
+image:e.target.result,
+status:"Pending"
+};
+
+complaints.push(complaint);
+
+saveData();
+
+alert("Complaint Submitted Successfully 📩");
+
+document.getElementById("room").value="";
+document.getElementById("location").value="";
+document.getElementById("issueType").value="";
+document.getElementById("desc").value="";
+document.getElementById("image").value="";
+}
+
+reader.readAsDataURL(file);
+}
+
+function loadStudentComplaints(){
+
+let container=document.getElementById("studentComplaints");
+container.innerHTML="";
+
+complaints.forEach(c=>{
+
+container.innerHTML+=`
+
+<div class="card">
+
+<p><b>ID:</b> ${c.id}</p>
+<p><b>Room:</b> ${c.room}</p>
+<p><b>Location:</b> ${c.location}</p>
+<p><b>Issue Type:</b> ${c.issueType}</p>
+<p><b>Description:</b> ${c.desc}</p>
+
+<p><b>Status:</b>
+<span class="${c.status==='Pending'?'pending':'completed'}">
+${c.status}
+</span>
+</p>
+
+<img src="${c.image}">
+
+</div>
+
+`;
+
+});
+}
+
+function loadAllComplaints(){
+
+let container=document.getElementById("allComplaints");
+container.innerHTML="";
+
+complaints.forEach((c,index)=>{
+
+container.innerHTML+=`
+
+<div class="card">
+
+<p><b>ID:</b> ${c.id}</p>
+<p><b>Room:</b> ${c.room}</p>
+<p><b>Location:</b> ${c.location}</p>
+<p><b>Issue Type:</b> ${c.issueType}</p>
+<p><b>Description:</b> ${c.desc}</p>
+
+<p><b>Status:</b>
+<span class="${c.status==='Pending'?'pending':'completed'}">
+${c.status}
+</span>
+</p>
+
+<img src="${c.image}">
+
+<br><br>
+
+<button onclick="updateStatus(${index})">
+Mark Completed
+</button>
+
+</div>
+
+`;
+
+});
+}
+
+function updateStatus(index){
+
+complaints[index].status="Completed";
+
+saveData();
+
+loadAllComplaints();
+
+alert("Status Updated ✅");
+
+}
+
+</script>
+
+</body>
+</html>
+```
